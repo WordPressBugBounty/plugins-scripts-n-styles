@@ -2,9 +2,9 @@
 Contributors: WraithKenny, CaptainN
 Tags: admin, CSS, javascript, code, custom, Style
 Requires at least: 5.0
-Tested up to: 6.2.2
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.5.8
+Stable tag: 3.5.9
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -54,6 +54,9 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 6. Your styles are reflected in the Editor.
 
 == Changelog ==
+
+= 3.5.9 =
+* Security: Fix missing authorization on the editor styles endpoint (CVE-2026-62042)
 
 = 3.5.8 =
 * Hardening select fields

@@ -4,9 +4,8 @@ class SnS_AJAX
 	static function init() {
 		// Keep track of current tab.
 		add_action( 'wp_ajax_sns_update_tab', array( __CLASS__, 'update_tab' ) );
-		// TinyMCE requests a css file.
+		// TinyMCE requests a css file. Logged in users only, never register this as nopriv.
 		add_action( 'wp_ajax_sns_tinymce_styles', array( __CLASS__, 'tinymce_styles' ) );
-		add_action( 'wp_ajax_nopriv_sns_tinymce_styles', array( __CLASS__, 'tinymce_styles' ) );
 
 		// Ajax Saves.
 		add_action( 'wp_ajax_sns_classes', array( __CLASS__, 'classes' ) );
@@ -120,19 +119,14 @@ class SnS_AJAX
 		exit();
 	}
 	static function tinymce_styles() {
+		check_ajax_referer( 'sns_tinymce_styles' );
+
 		if ( empty( $_REQUEST[ 'post_id' ] ) ) exit( 'Bad post ID.' );
 		$post_id = absint( $_REQUEST[ 'post_id' ] );
-
-		$options = get_option( 'SnS_options' );
-		$SnS = get_post_meta( $post_id, '_SnS', true );
-		$SnS = is_array( $SnS ) ? $SnS: array();
-		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
+		if ( ! current_user_can( 'edit_post', $post_id ) ) exit( 'Insufficient Privileges.' );
 
 		header('Content-Type: text/css; charset=UTF-8');
-
-		if ( ! empty( $options[ 'styles' ] ) ) echo $options[ 'styles' ];
-
-		if ( ! empty( $styles[ 'styles' ] ) ) echo $styles[ 'styles' ];
+		echo SnS_Admin_Meta_Box::editor_css( $post_id );
 
 		exit();
 	}

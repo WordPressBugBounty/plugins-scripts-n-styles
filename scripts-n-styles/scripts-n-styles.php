@@ -5,7 +5,7 @@ Plugin URI:   https://www.unfocus.com/projects/scripts-n-styles/
 Description:  Allows WordPress admin users the ability to add custom CSS and JavaScript directly to individual Post, Pages or custom post types.
 Author:       unFocus Projects
 Author URI:   https://www.unfocus.com/
-Version:      3.5.8
+Version:      3.5.9
 License:      GPLv3 or later
 License URI:  https://www.gnu.org/licenses/gpl-3.0.html
 Text Domain:  scripts-n-styles
@@ -52,7 +52,7 @@ Domain Path:  /languages
  * @link https://www.unfocus.com/projects/scripts-n-styles/ Plugin URI
  * @author unFocus Projects
  * @link https://www.unfocus.com/ Author URI
- * @version 3.5.8
+ * @version 3.5.9
  * @license http://opensource.org/licenses/gpl-license.php GNU Public License
  * @copyright Copyright (c) 2010 - 2019, Kenneth Newman
  * @copyright Copyright (c) 2012, Kevin Newman
@@ -70,7 +70,7 @@ class Scripts_n_Styles
 	/**#@+
 	 * @static
 	 */
-	const VERSION = '3.5.8';
+	const VERSION = '3.5.9';
 	static $file = __FILE__;
 	static $cm_themes = array( 'default', '3024-day', '3024-night', 'ambiance',
 		'base16-dark', 'base16-light',

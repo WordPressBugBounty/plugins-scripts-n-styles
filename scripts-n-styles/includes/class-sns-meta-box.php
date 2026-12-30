@@ -71,17 +71,74 @@ class SnS_Admin_Meta_Box
 	}
 
 	/**
-	 * Admin Action: 'mce_css'
+	 * Returns the global and individual Styles to be reflected in the editors.
+	 * Callers are responsible for checking permissions.
+	 * @param int $post_id
+	 * @return string
+	 */
+	static function editor_css( $post_id ) {
+		$options = get_option( 'SnS_options' );
+		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
+		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
+
+		$css = '';
+		if ( ! empty( $options[ 'styles' ] ) ) $css .= $options[ 'styles' ];
+		if ( ! empty( $styles[ 'styles' ] ) ) $css .= $styles[ 'styles' ];
+		return $css;
+	}
+
+	/**
+	 * Admin Filter: 'mce_css'
 	 * Adds a styles sheet to TinyMCE via ajax that contains the current styles data.
+	 * The browser requests this, so the user's cookies are sent and permissions can be checked.
 	 */
 	static function mce_css( $mce_css ) {
-		$url = admin_url( 'admin-ajax.php' );
-		$url = wp_nonce_url( $url, 'sns_tinymce_styles' );
-		$url = add_query_arg( 'post_id', get_the_ID(), $url );
-		$url = add_query_arg( 'action', 'sns_tinymce_styles', $url );
+		$post_id = get_the_ID();
+		if ( ! $post_id ) return $mce_css;
+
+		$url = add_query_arg( array(
+			'action'   => 'sns_tinymce_styles',
+			'post_id'  => $post_id,
+			'_wpnonce' => wp_create_nonce( 'sns_tinymce_styles' ),
+		), admin_url( 'admin-ajax.php' ) );
+
+		return empty( $mce_css ) ? $url : $mce_css . ',' . $url;
+	}
+
+	/**
+	 * Admin Filter: 'replace_editor'
+	 * Only used because it runs just before the editor loads. The value is not changed.
+	 */
+	static function editor_styles_support( $replace ) {
 		add_theme_support( 'editor-styles' );
-		add_editor_style( $url );
-		return $mce_css;
+		return $replace;
+	}
+
+	/**
+	 * Admin Filter: 'block_editor_settings_all' ('block_editor_settings' before WordPress 5.8)
+	 * Adds the current styles data directly to the Block Editor. WordPress fetches add_editor_style() URLs
+	 * from the server without the user's cookies, so using a URL here would require a public endpoint.
+	 * @param array $settings
+	 * @param WP_Block_Editor_Context|WP_Post $context
+	 */
+	static function block_editor_settings( $settings, $context ) {
+		$post = ( $context instanceof WP_Post ) ? $context : ( isset( $context->post ) ? $context->post : null );
+		if ( ! $post || ! current_user_can( 'edit_post', $post->ID ) )
+			return $settings;
+
+		$css = self::editor_css( $post->ID );
+		if ( '' === $css ) return $settings;
+
+		if ( ! isset( $settings[ 'styles' ] ) || ! is_array( $settings[ 'styles' ] ) )
+			$settings[ 'styles' ] = array();
+
+		$settings[ 'styles' ][] = array(
+			'css'            => $css,
+			'__unstableType' => 'theme',
+			'isGlobalStyles' => false,
+		);
+		return $settings;
 	}
 
 	/**
@@ -99,7 +156,10 @@ class SnS_Admin_Meta_Box
 				add_filter( 'contextual_help', array( 'SnS_Admin', 'help' ) );
 				add_filter( 'mce_buttons_2', array( __CLASS__, 'mce_buttons_2' ) );
 				add_filter( 'tiny_mce_before_init', array( __CLASS__, 'tiny_mce_before_init' ) );
-				add_filter( 'replace_editor', array( __CLASS__, 'mce_css' ) );
+				add_filter( 'replace_editor', array( __CLASS__, 'editor_styles_support' ) );
+				add_filter( 'mce_css', array( __CLASS__, 'mce_css' ) );
+				$settings_hook = class_exists( 'WP_Block_Editor_Context' ) ? 'block_editor_settings_all' : 'block_editor_settings';
+				add_filter( $settings_hook, array( __CLASS__, 'block_editor_settings' ), 10, 2 );
 			}
 		}
 	}

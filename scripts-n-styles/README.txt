@@ -1,10 +1,10 @@
 === Scripts n Styles ===
 Contributors: WraithKenny, CaptainN
-Tags: admin, CSS, javascript, code, custom, Style
-Requires at least: 5.0
+Tags: admin, CSS, javascript, code, Style
+Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.5.9
+Stable tag: 3.6.1
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -34,15 +34,11 @@ This plugin does not require any special activation or template tags. Just get i
 
 = Will I lose all of my custom Styles and Scripts if I uninstall the plugin? =
 
-Yes, absolutely. **YOU WLL LOSE ALL CUSTOMIZATIONS.** Be sure that you do not want these customizations before you uninstall.
+Not by default. Your data stays in the database, so it will still be there if you install the plugin again. While the plugin is inactive or uninstalled, your Styles, Scripts and HTML aren't added to your site, and its shortcodes show as plain text.
 
-= Why would you do that to me? =
+= How do I delete my data when I uninstall? =
 
-Well, because plugins are supposed to, and should be expected to clean up after themselves. If you disable and uninstall the plugin, as a developer, I am supposed to assume that you no longer want me to store all of that now useless data in your database.
-
-= Can I get around that somehow? =
-
-Sure, if you are an Admin, just go to the plugin editor and wipe out the uninstall.php and then WordPress will not delete the meta data on uninstall.
+On the plugin's Settings page, set "Delete Data When Uninstalling" to "yes" and save before you uninstall. **This deletes all of your custom Styles, Scripts, HTML, classes and shortcodes, and the plugin's settings. It can't be undone**, so back up anything you want to keep first.
 
 == Screenshots ==
 
@@ -54,6 +50,32 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 6. Your styles are reflected in the Editor.
 
 == Changelog ==
+
+= 3.6.1 =
+* Fix the plugin slowing down typing in the Block Editor. Thanks to mt8biz for finding the cause and sharing a fix
+* If you installed the "Scripts n Styles Fix" patch plugin for this, please remove it. It's no longer needed, and it replaces part of this plugin with an older version
+
+= 3.6.0 =
+* Requires WordPress 5.8. PHP 7.4 is still the minimum
+* Fix the "Hide Metabox by default" setting, which worked in reverse. Your site keeps its current behavior, so the Settings page may now show the opposite of what you chose before. If that isn't what you want, change it and save
+* Fix the "Automatically add paragraphs" setting of the Hoops widget, which could not be turned off in the Widgets screen. If you had turned it off, untick it and save the widget again
+* Fix shortcode names that contain quotes, apostrophes or spaces when adding, updating, deleting or saving them on a post. Names that were already changed (for example to include %22 or a backslash) need to be corrected by hand
+* Fix deleting classes from the Formats dropdown when the title contains quotes
+* Fix the redirect after changing the menu position, and an error when saving without any settings
+* The Usage page now lists HTML and shortcodes, and includes post types that are excluded from search
+* Remove the Save button from the Usage page, which has nothing to save
+* Multisite: uninstalling now deletes the data of every site that has "Delete Data When Uninstalling" set to "yes", instead of only the main site
+* For themes that support Scripts n Styles: saving one theme's files no longer deletes the saved files of other themes, browsers load the new CSS after a change, and the "Settings saved" message shows again
+* Fix several PHP warnings and replace deprecated WordPress functions
+
+= 3.5.11 =
+* Fix backslashes being removed from a post's scripts, styles, HTML and shortcodes when using the buttons in the metabox. Code that already lost its backslashes needs to be corrected by hand
+
+= 3.5.10 =
+* Fix shortcodes being lost on save when a shortcode name contains a quotation mark
+* Check permissions for the specific post when saving
+* Stop overriding other plugins that filter post metadata updates
+* Uninstall now removes all of the plugin's data when that option is enabled
 
 = 3.5.9 =
 * Security: Fix missing authorization on the editor styles endpoint (CVE-2026-62042)
@@ -178,6 +200,12 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 * Initial Release.
 
 == Upgrade Notice ==
+
+= 3.6.1 =
+Fixes slow typing in the Block Editor. If you use the "Scripts n Styles Fix" patch plugin, please remove it; it's no longer needed.
+
+= 3.6.0 =
+Requires WordPress 5.8. The "Hide Metabox by default" setting worked in reverse and may now show the opposite value; your site's behavior does not change.
 
 = 3.3 =
 Bug fixes and lib upgrades

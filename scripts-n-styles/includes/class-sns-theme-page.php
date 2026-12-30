@@ -10,8 +10,8 @@
  *
  */
 
-class SnS_Theme_Page
-{
+class SnS_Theme_Page {
+
 	/**
 	 * Constants
 	 */
@@ -34,23 +34,25 @@ class SnS_Theme_Page
 		// Make the page into a tab.
 		if ( SnS_Admin::MENU_SLUG != SnS_Admin::$parent_slug ) {
 			remove_submenu_page( SnS_Admin::$parent_slug, self::MENU_SLUG );
-			add_filter( 'parent_file', array( __CLASS__, 'parent_file') );
+			add_filter( 'parent_file', array( __CLASS__, 'parent_file' ) );
 		}
 	}
 	static function parent_file( $parent_file ) {
 		global $plugin_page, $submenu_file;
-		if ( self::MENU_SLUG == $plugin_page ) $submenu_file = SnS_Admin::MENU_SLUG;
+		if ( self::MENU_SLUG == $plugin_page ) {
+			$submenu_file = SnS_Admin::MENU_SLUG;
+		}
 		return $parent_file;
 	}
 
 	static function admin_enqueue_scripts() {
-		$options = get_option( 'SnS_options' );
-		$cm_theme = isset( $options[ 'cm_theme' ] ) ? $options[ 'cm_theme' ] : 'default';
+		$options  = get_option( 'SnS_options' );
+		$cm_theme = isset( $options['cm_theme'] ) ? $options['cm_theme'] : 'default';
 
 		wp_enqueue_style( 'sns-options' );
 		wp_enqueue_style( 'codemirror-theme' );
 
-		wp_enqueue_script(  'sns-theme-page' );
+		wp_enqueue_script( 'sns-theme-page' );
 		wp_localize_script( 'sns-theme-page', '_SnS_options', array( 'theme' => $cm_theme ) );
 	}
 	/**
@@ -60,39 +62,54 @@ class SnS_Theme_Page
 	static function admin_load() {
 		// added here to not effect other pages. Theme page requires JavaScript (less.js) or it doesn't make sense to save.
 		add_filter( 'sns_show_submit_button', '__return_false' );
+		add_filter( 'sns_options_pre_update_option', array( __CLASS__, 'keep_other_themes' ), 10, 5 );
 
 		register_setting(
 			SnS_Admin::OPTION_GROUP,
-			'SnS_options' );
+		'SnS_options' );
 
 		add_settings_section(
 			'theme',
 			__( 'Scripts n Styles Theme Files', 'scripts-n-styles' ),
 			array( __CLASS__, 'less_fields' ),
-			SnS_Admin::MENU_SLUG );
+		SnS_Admin::MENU_SLUG );
+	}
+
+	/**
+	 * Admin Filter: 'sns_options_pre_update_option'
+	 * The form only sends the files of the current theme, so keep the saved files of other themes.
+	 */
+	static function keep_other_themes( $value, $page, $action, $new, $old ) {
+		if ( isset( $new['themes'], $old['themes'] ) && is_array( $new['themes'] ) && is_array( $old['themes'] ) ) {
+			$value['themes'] = $new['themes'] + $old['themes'];
+		}
+		return $value;
 	}
 
 	static function less_fields() {
-		$files = array();
-		$support_files = get_theme_support( 'scripts-n-styles' );
+		$files         = array();
+		$support_files = get_theme_support( 'scripts-n-styles' ); // Is true if the theme doesn't list any files.
+		$support_files = isset( $support_files[0] ) && is_array( $support_files[0] ) ? $support_files[0] : array();
 
-		if ( is_child_theme() )
+		if ( is_child_theme() ) {
 			$root = get_stylesheet_directory();
-		else
+		} else {
 			$root = get_template_directory();
-
-		foreach( $support_files[0] as $file ) {
-			if ( is_file( $root . $file ) )
-				$files[] = $root . $file;
 		}
 
-		$slug = get_stylesheet();
+		foreach ( $support_files as $file ) {
+			if ( is_file( $root . $file ) ) {
+				$files[] = $root . $file;
+			}
+		}
+
+		$slug    = get_stylesheet();
 		$options = get_option( 'SnS_options' );
 		// Stores data on a theme by theme basis.
-		$theme =  isset( $options[ 'themes' ][ $slug ] ) ? $options[ 'themes' ][ $slug ] : array();
-		$stored =  isset( $theme[ 'less' ] ) ? $theme[ 'less' ] : array(); // is an array of stored imported less file data
-		$compiled = isset( $theme[ 'compiled' ] ) ? $theme[ 'compiled' ] : ''; // the complete compiled down css
-		$slug = esc_attr( $slug );
+		$theme    = isset( $options['themes'][ $slug ] ) ? $options['themes'][ $slug ] : array();
+		$stored   = isset( $theme['less'] ) ? $theme['less'] : array(); // is an array of stored imported less file data
+		$compiled = isset( $theme['compiled'] ) ? $theme['compiled'] : ''; // the complete compiled down css
+		$slug     = esc_attr( $slug );
 
 		$open_theme_panels = json_decode( get_user_option( 'sns_open_theme_panels', get_current_user_id() ), true );
 
@@ -102,30 +119,31 @@ class SnS_Theme_Page
 		<?php
 		foreach ( $files as $file ) {
 			$name = basename( $file );
-			$raw = file_get_contents( $file );
+			$raw  = file_get_contents( $file );
 			if ( isset( $stored[ $name ] ) ) {
-				$source = $stored[ $name ];
-				$less = isset( $source ) ? $source : '';
+				$source   = $stored[ $name ];
+				$less     = isset( $source ) ? $source : '';
 				$compiled = isset( $compiled ) ? $compiled : '';
 			} else {
-				$less = $raw;
+				$less     = $raw;
 				$compiled = '';
 			}
-			$name = esc_attr( $name );
+			$name       = esc_attr( $name );
 			$lead_break = 0 == strpos( $less, PHP_EOL ) ? PHP_EOL : '';
-			if ( isset( $open_theme_panels[ $name ] ) )
+			if ( isset( $open_theme_panels[ $name ] ) ) {
 				$collapse = $open_theme_panels[ $name ] == 'yes' ? 'sns-collapsed ' : '';
-			else
-				$collapse = $less == $raw ? 'sns-collapsed ': '';
+			} else {
+				$collapse = $less == $raw ? 'sns-collapsed ' : '';
+			}
 			?>
 			<div class="sns-less-ide" style="overflow: hidden">
 			<div class="widget"><div class="<?php echo $collapse; ?>inside">
 				<span class="sns-collapsed-btn"></span>
-				<label style="margin-bottom: 0;"><?php echo $name ?></label>
-				<textarea data-file-name="<?php echo $name ?>" data-raw="<?php echo esc_attr( $raw ) ?>"
-					name="SnS_options[themes][<?php echo $slug ?>][less][<?php echo $name ?>]"
+				<label style="margin-bottom: 0;"><?php echo $name; ?></label>
+				<textarea data-file-name="<?php echo $name; ?>" data-raw="<?php echo esc_attr( $raw ); ?>"
+					name="SnS_options[themes][<?php echo $slug; ?>][less][<?php echo $name; ?>]"
 					style="min-width: 250px; width:47%;"
-					class="code less" rows="5" cols="40"><?php echo $lead_break . esc_textarea( $less ) ?></textarea>
+					class="code less" rows="5" cols="40"><?php echo $lead_break . esc_textarea( $less ); ?></textarea>
 				<div class="sns-ajax-wrap">
 					<a class="sns-ajax-load button" href="#">Load Source File</a>
 					<a class="sns-ajax-save button" href="#">Save All Changes</a>
@@ -147,9 +165,9 @@ class SnS_Theme_Page
 				<span class="sns-collapsed-btn"></span>
 				<label style="margin-bottom: 0;">Preview Window</label>
 				<textarea
-					name="SnS_options[themes][<?php echo $slug ?>][compiled]"
+					name="SnS_options[themes][<?php echo $slug; ?>][compiled]"
 					style="min-width: 250px; width:47%;"
-					class="code css" rows="5" cols="40"><?php echo esc_textarea( $compiled ) ?></textarea>
+					class="code css" rows="5" cols="40"><?php echo esc_textarea( $compiled ); ?></textarea>
 			</div></div>
 			<div id="compiled_error" class="error settings-error below-h2"></div>
 		</div>
@@ -163,7 +181,7 @@ class SnS_Theme_Page
 	static function global_section() {
 		?>
 		<div style="max-width: 55em;">
-			<p><?php _e( 'Code entered here will be included in <em>every page (and post) of your site</em>, including the homepage and archives. The code will appear <strong>before</strong> Scripts and Styles registered individually.', 'scripts-n-styles' )?></p>
+			<p><?php _e( 'Code entered here will be included in <em>every page (and post) of your site</em>, including the homepage and archives. The code will appear <strong>before</strong> Scripts and Styles registered individually.', 'scripts-n-styles' ); ?></p>
 		</div>
 		<?php
 	}

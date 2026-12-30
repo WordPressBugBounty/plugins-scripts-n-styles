@@ -7,8 +7,8 @@
  * post types.
  */
 
-class SnS_Form
-{
+class SnS_Form {
+
 	/**
 	 * Settings Page
 	 * Outputs a textarea for setting 'scripts_in_head'.
@@ -16,18 +16,22 @@ class SnS_Form
 	static function textarea( $args ) {
 		extract( $args );
 		$options = get_option( $setting );
-		$value =  isset( $options[ $label_for ] ) ? $options[ $label_for ] : '';
-		$output = '';
-		if ( isset( $wrap_class ) ) $output .= '<div class="'. $wrap_class . '">';
+		$value   = isset( $options[ $label_for ] ) ? $options[ $label_for ] : '';
+		$output  = '';
+		if ( isset( $wrap_class ) ) {
+			$output .= '<div class="' . $wrap_class . '">';
+		}
 		$output .= '<textarea';
-		$output .= ( $style ) ? ' style="' . $style . '"': '';
-		$output .= ( $class ) ? ' class="' . $class . '"': '';
-		$output .= ( $rows ) ? ' rows="' . $rows . '"': '';
-		$output .= ( $cols ) ? ' cols="' . $cols . '"': '';
+		$output .= ( $style ) ? ' style="' . $style . '"' : '';
+		$output .= ( $class ) ? ' class="' . $class . '"' : '';
+		$output .= ( $rows ) ? ' rows="' . $rows . '"' : '';
+		$output .= ( $cols ) ? ' cols="' . $cols . '"' : '';
 		$output .= ' name="' . $setting . '[' . $label_for . ']"';
 		$output .= ' id="' . $label_for . '">';
 		$output .= esc_textarea( $value ) . '</textarea>';
-		if ( isset( $wrap_class ) ) $output .= '</div>';
+		if ( isset( $wrap_class ) ) {
+			$output .= '</div>';
+		}
 		if ( $description ) {
 			$output .= $description;
 		}
@@ -37,9 +41,9 @@ class SnS_Form
 	static function radio( $args ) {
 		extract( $args );
 		$options = get_option( $setting );
-		$default =  isset( $default ) ? $default : '';
-		$value =  isset( $options[ $label_for ] ) ? $options[ $label_for ] : $default;
-		$output = '<fieldset>';
+		$default = isset( $default ) ? $default : '';
+		$value   = isset( $options[ $label_for ] ) ? $options[ $label_for ] : $default;
+		$output  = '<fieldset>';
 		if ( $legend ) {
 			$output .= '<legend class="screen-reader-text"><span>';
 			$output .= $legend;
@@ -67,31 +71,37 @@ class SnS_Form
 	 */
 	static function select( $args ) {
 		extract( $args );
-		$options = get_option( $setting );
+		$options  = get_option( $setting );
 		$selected = isset( $options[ $label_for ] ) ? $options[ $label_for ] : array();
 
-		$output = '<select';
+		$output  = '<select';
 		$output .= ' id="' . $label_for . '"';
 		$output .= ' name="' . $setting . '[' . $label_for . ']';
-		if ( isset( $multiple ) && $multiple )
+		if ( isset( $multiple ) && $multiple ) {
 			$output .= '[]" multiple="multiple"';
-		else
+		} else {
 			$output .= '"';
-		$output .= ( $size ) ? ' size="' . $size . '"': '';
-		$output .= ( $style ) ? ' style="' . $style . '"': '';
+		}
+		$output .= ( $size ) ? ' size="' . $size . '"' : '';
+		$output .= ( $style ) ? ' style="' . $style . '"' : '';
 		$output .= '>';
 		foreach ( $choices as $choice ) {
 			$output .= '<option value="' . $choice . '"';
-			if ( isset( $multiple ) && $multiple )
-				foreach ( $selected as $handle ) $output .= selected( $handle, $choice, false );
-			else
+			if ( isset( $multiple ) && $multiple ) {
+				foreach ( $selected as $handle ) {
+					$output .= selected( $handle, $choice, false );
+				}
+			} else {
 				$output .= selected( $selected, $choice, false );
+			}
 			$output .= '>' . $choice . '</option> ';
 		}
 		$output .= '</select>';
 		if ( ! empty( $show_current ) && ! empty( $selected ) ) {
 			$output .= '<p>' . $show_current;
-			foreach ( $selected as $handle ) $output .= '<code>' . esc_html( $handle ) . '</code> ';
+			foreach ( $selected as $handle ) {
+				$output .= '<code>' . esc_html( $handle ) . '</code> ';
+			}
 			$output .= '</p>';
 		}
 		echo $output;
@@ -102,47 +112,54 @@ class SnS_Form
 	 * Outputs the Admin Page and calls the Settings registered with the Settings API.
 	 */
 	static function take_action() {
-		global $action, $option_page, $page, $new_whitelist_options;
+		global $action, $option_page, $page, $new_allowed_options;
 
-		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'unfiltered_html' ) || ( is_multisite() && ! is_super_admin() ) )
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'unfiltered_html' ) || ( is_multisite() && ! is_super_admin() ) ) {
 			wp_die( __( 'Cheatin&#8217; uh?' ) );
+		}
 
-		// Handle menu-redirected update message.
-		if ( isset( $_REQUEST[ 'message' ] ) && $_REQUEST[ 'message' ] )
-			add_settings_error( $page, 'settings_updated', __( 'Settings saved.' ), 'updated' );
-
-		if ( ! isset( $_REQUEST[ 'action' ], $_REQUEST[ 'option_page' ], $_REQUEST[ 'page' ] ) )
+		if ( ! isset( $_REQUEST['action'], $_REQUEST['option_page'], $_REQUEST['page'] ) ) {
+			// Handle menu-redirected update message.
+			if ( ! empty( $_REQUEST['message'] ) ) {
+				add_settings_error( $page, 'settings_updated', __( 'Settings saved.' ), 'updated' );
+			}
 			return;
+		}
 
 		wp_reset_vars( array( 'action', 'option_page', 'page' ) );
 
-		check_admin_referer(  $option_page  . '-options' );
+		check_admin_referer( $option_page . '-options' );
 
-		if ( ! isset( $new_whitelist_options[ $option_page ] ) )
+		if ( ! isset( $new_allowed_options[ $option_page ] ) ) {
 			return;
+		}
 
-		$options = $new_whitelist_options[ $option_page ];
+		$options = $new_allowed_options[ $option_page ];
+		$saved   = false;
 		foreach ( (array) $options as $option ) {
-			$old = get_option( $option );
 			$option = trim( $option );
-			$new = null;
-			if ( isset($_POST[ $option ]) )
-				$new = $_POST[ $option ];
-			if ( !is_array( $new ) )
-				$new = trim( $new );
-			$new = stripslashes_deep( $new );
+			if ( ! isset( $_POST[ $option ] ) || ! is_array( $_POST[ $option ] ) ) {
+				continue;
+			}
+			$old   = get_option( $option );
+			$old   = is_array( $old ) ? $old : array();
+			$new   = stripslashes_deep( $_POST[ $option ] );
 			$value = array_merge( $old, $new );
 
 			// Allow modification of $value
 			$value = apply_filters( 'sns_options_pre_update_option', $value, $page, $action, $new, $old );
 
 			update_option( $option, $value );
+			$saved = true;
 		}
 
-		if ( ! count( get_settings_errors() ) )
+		if ( ! $saved ) {
+			add_settings_error( $page, 'settings_not_saved', __( 'No settings were received, so nothing was saved.', 'scripts-n-styles' ) );
+		} elseif ( ! count( get_settings_errors() ) ) {
 			add_settings_error( $page, 'settings_updated', __( 'Settings saved.' ), 'updated' );
+		}
 
-		if ( isset( $_REQUEST[ 'ajaxsubmit' ] ) && $_REQUEST[ 'ajaxsubmit' ] ) {
+		if ( isset( $_REQUEST['ajaxsubmit'] ) && $_REQUEST['ajaxsubmit'] ) {
 			ob_start();
 			settings_errors( $page );
 			$output = ob_get_contents();
@@ -150,20 +167,20 @@ class SnS_Form
 			exit( $output );
 		}
 
-		// Redirect to new page if changed.
-		if ( isset( $_POST[ $option ][ 'menu_position' ] ) && ( $value[ 'menu_position' ] != SnS_Admin::$parent_slug ) ) {
-			switch( $value[ 'menu_position' ] ) {
-				case 'menu':
-				case 'object':
-				case 'utility':
-					wp_redirect( add_query_arg( array( 'message' => 1, 'page' => 'sns_settings' ), admin_url( 'admin.php' ) ) );
-					break;
-				default:
-					wp_redirect( add_query_arg( array( 'message' => 1, 'page' => 'sns_settings' ), admin_url( $value[ 'menu_position' ] ) ) );
-					break;
+		// The menu is already built at this point, so reload the page if its position changed.
+		if ( $saved && isset( $new['menu_position'] ) && ( ! isset( $old['menu_position'] ) || $new['menu_position'] !== $old['menu_position'] ) ) {
+			$parent = 'tools.php';
+			if ( in_array( $new['menu_position'], SnS_Admin::$top_spots, true ) ) {
+				$parent = 'admin.php';
+			} elseif ( in_array( $new['menu_position'], SnS_Admin::$sub_spots, true ) ) {
+				$parent = $new['menu_position'];
 			}
+			wp_safe_redirect( add_query_arg( array(
+				'message' => 1,
+				'page'    => SnS_Settings_Page::MENU_SLUG,
+			), admin_url( $parent ) ) );
+			exit;
 		}
-		return;
 	}
 
 	/**
@@ -177,7 +194,10 @@ class SnS_Form
 			<form action="" method="post" autocomplete="off">
 			<?php settings_fields( SnS_Admin::OPTION_GROUP ); ?>
 			<?php do_settings_sections( SnS_Admin::MENU_SLUG ); ?>
-			<?php if ( apply_filters( 'sns_show_submit_button', true ) ) submit_button(); ?>
+			<?php
+			if ( apply_filters( 'sns_show_submit_button', true ) ) {
+				submit_button();}
+			?>
 			</form>
 		</div>
 		<?php

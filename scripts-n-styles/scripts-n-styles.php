@@ -5,7 +5,9 @@ Plugin URI:   https://www.unfocus.com/projects/scripts-n-styles/
 Description:  Allows WordPress admin users the ability to add custom CSS and JavaScript directly to individual Post, Pages or custom post types.
 Author:       unFocus Projects
 Author URI:   https://www.unfocus.com/
-Version:      3.5.9
+Version:      3.6.1
+Requires at least: 5.8
+Requires PHP: 7.4
 License:      GPLv3 or later
 License URI:  https://www.gnu.org/licenses/gpl-3.0.html
 Text Domain:  scripts-n-styles
@@ -52,7 +54,7 @@ Domain Path:  /languages
  * @link https://www.unfocus.com/projects/scripts-n-styles/ Plugin URI
  * @author unFocus Projects
  * @link https://www.unfocus.com/ Author URI
- * @version 3.5.9
+ * @version 3.6.1
  * @license http://opensource.org/licenses/gpl-license.php GNU Public License
  * @copyright Copyright (c) 2010 - 2019, Kenneth Newman
  * @copyright Copyright (c) 2012, Kevin Newman
@@ -65,20 +67,41 @@ Domain Path:  /languages
  * @todo Clean up tiny_mce_before_init in SnS_Admin_Meta_Box.
  */
 
-class Scripts_n_Styles
-{
+class Scripts_n_Styles {
+
 	/**#@+
 	 * @static
 	 */
-	const VERSION = '3.5.9';
-	static $file = __FILE__;
-	static $cm_themes = array( 'default', '3024-day', '3024-night', 'ambiance',
-		'base16-dark', 'base16-light',
-		'blackboard', 'cobalt', 'eclipse',
-		'elegant', 'erlang-dark', 'lesser-dark', 'midnight', 'monokai',
-		'neat', 'night', 'paraiso-dark', 'paraiso-light', 'rubyblue',
-		'solarized', 'the-matrix', 'tomorrow-night-eighties', 'twilight', 'vibrant-ink',
-		'xq-dark', 'xq-light' );
+	const VERSION     = '3.6.1';
+	static $file      = __FILE__;
+	static $cm_themes = array(
+		'default',
+		'3024-day',
+		'3024-night',
+		'ambiance',
+		'base16-dark',
+		'base16-light',
+		'blackboard',
+		'cobalt',
+		'eclipse',
+		'elegant',
+		'erlang-dark',
+		'lesser-dark',
+		'midnight',
+		'monokai',
+		'neat',
+		'night',
+		'paraiso-dark',
+		'paraiso-light',
+		'rubyblue',
+		'solarized',
+		'the-matrix',
+		'tomorrow-night-eighties',
+		'twilight',
+		'vibrant-ink',
+		'xq-dark',
+		'xq-light',
+	);
 	/**#@-*/
 
 	/**
@@ -96,7 +119,7 @@ class Scripts_n_Styles
 		}
 
 		// Only users with unfiltered_html can update the option.
-		add_filter( 'pre_update_option_SnS_options', function( $value, $old_value ) {
+		add_filter( 'pre_update_option_SnS_options', function ( $value, $old_value ) {
 			if ( ! current_user_can( 'unfiltered_html' ) ) {
 				return $old_value;
 			}
@@ -104,16 +127,17 @@ class Scripts_n_Styles
 		}, 10, 2 );
 
 		// Only users with unfiltered_html can update the meta.
-		add_filter( 'update_post_metadata', function( $value, $object_id, $meta_key ) {
+		add_filter( 'update_post_metadata', function ( $value, $object_id, $meta_key ) {
 			if ( '_SnS' === $meta_key ) {
 				if ( ! current_user_can( 'unfiltered_html' ) ) {
 					return false;
 				}
 			}
+			return $value;
 		}, 10, 3 );
 
 		if ( is_admin() ) {
-			include_once( 'includes/class-sns-admin.php' );
+			include_once 'includes/class-sns-admin.php';
 			SnS_Admin::init();
 		}
 
@@ -143,28 +167,31 @@ class Scripts_n_Styles
 	static function theme_style() {
 		if ( current_theme_supports( 'scripts-n-styles' ) ) {
 			$options = get_option( 'SnS_options' );
-			$slug = get_stylesheet();
+			$slug    = get_stylesheet();
 
-			if ( ! empty( $options[ 'themes' ][ $slug ][ 'compiled' ] ) ) {
+			if ( ! empty( $options['themes'][ $slug ]['compiled'] ) ) {
 				wp_deregister_style( 'theme_style' );
-				wp_enqueue_style( 'theme_style', add_query_arg( array( 'action' => 'sns_theme_css' ), admin_url( "admin-ajax.php" ) ) );
+				// Browsers cache this for days, so its address has to change when the CSS does.
+				$version = substr( md5( $options['themes'][ $slug ]['compiled'] ), 0, 12 );
+				wp_enqueue_style( 'theme_style', add_query_arg( array( 'action' => 'sns_theme_css' ), admin_url( 'admin-ajax.php' ) ), array(), $version );
 			}
 		}
 	}
 	static function theme_css() {
-		$options = get_option( 'SnS_options' );
-		$slug = get_stylesheet();
-		$compiled = $options[ 'themes' ][ $slug ][ 'compiled' ];
-		header('Expires: ' . gmdate( "D, d M Y H:i:s", time() + 864000 ) . ' GMT');
-		header("Cache-Control: public, max-age=864000");
-		header('Content-Type: text/css; charset=UTF-8');
+		$options  = get_option( 'SnS_options' );
+		$slug     = get_stylesheet();
+		$compiled = isset( $options['themes'][ $slug ]['compiled'] ) ? $options['themes'][ $slug ]['compiled'] : '';
+		header( 'Expires: ' . gmdate( 'D, d M Y H:i:s', time() + 864000 ) . ' GMT' );
+		header( 'Cache-Control: public, max-age=864000' );
+		header( 'Content-Type: text/css; charset=UTF-8' );
 		echo $compiled;
 		die();
 	}
 	static function add_widget() {
 		$options = get_option( 'SnS_options' );
-		if ( isset( $options[ 'hoops_widget' ] ) && 'yes' == $options[ 'hoops_widget' ] )
+		if ( isset( $options['hoops_widget'] ) && 'yes' == $options['hoops_widget'] ) {
 			register_widget( 'SnS_Widget' );
+		}
 	}
 	static function add_shortcodes() {
 		add_shortcode( 'sns_shortcode', array( __CLASS__, 'shortcode' ) );
@@ -172,42 +199,46 @@ class Scripts_n_Styles
 	}
 	static function shortcode( $atts, $content = null ) {
 		global $post;
-		extract( shortcode_atts( array( 'name' => 0, ), $atts ) );
+		extract( shortcode_atts( array( 'name' => 0 ), $atts ) );
 		$output = '';
 
 		$options = get_option( 'SnS_options' );
-		$hoops = isset( $options['hoops']['shortcodes'] ) ? $options['hoops']['shortcodes'] : array();
+		$hoops   = isset( $options['hoops']['shortcodes'] ) ? $options['hoops']['shortcodes'] : array();
 
 		if ( isset( $post->ID ) ) {
-			$SnS = get_post_meta( $post->ID, '_SnS', true );
-			$shortcodes = isset( $SnS['shortcodes'] ) ? $SnS[ 'shortcodes' ]: array();
+			$SnS        = get_post_meta( $post->ID, '_SnS', true );
+			$shortcodes = isset( $SnS['shortcodes'] ) ? $SnS['shortcodes'] : array();
 		}
 
-		if ( isset( $shortcodes[ $name ] ) )
+		if ( isset( $shortcodes[ $name ] ) ) {
 			$output .= $shortcodes[ $name ];
-		else if ( isset( $hoops[ $name ] ) )
+		} elseif ( isset( $hoops[ $name ] ) ) {
 			$output .= $hoops[ $name ];
+		}
 
-		if ( ! empty( $content ) && empty( $output ) )
+		if ( ! empty( $content ) && empty( $output ) ) {
 			$output = $content;
+		}
 		$output = do_shortcode( $output );
 
 		return $output;
 	}
 	static function hoops_widget( $atts, $content = null ) {
 		$options = get_option( 'SnS_options' );
-		$hoops = $options['hoops']['shortcodes'];
+		$hoops   = isset( $options['hoops']['shortcodes'] ) ? $options['hoops']['shortcodes'] : array();
 
-		extract( shortcode_atts( array( 'name' => 0, ), $atts ) );
+		extract( shortcode_atts( array( 'name' => 0 ), $atts ) );
 		$output = '';
 
-		$shortcodes = isset( $SnS['shortcodes'] ) ? $SnS[ 'shortcodes' ]: array();
+		$shortcodes = isset( $SnS['shortcodes'] ) ? $SnS['shortcodes'] : array();
 
-		if ( isset( $hoops[ $name ] ) )
+		if ( isset( $hoops[ $name ] ) ) {
 			$output .= $hoops[ $name ];
+		}
 
-		if ( ! empty( $content ) && empty( $output ) )
+		if ( ! empty( $content ) && empty( $output ) ) {
 			$output = $content;
+		}
 		$output = do_shortcode( $output );
 
 		return $output;
@@ -219,35 +250,142 @@ class Scripts_n_Styles
 	static function get_wp_registered() {
 		/* This is a collection of scripts that are listed as registered after running `wp_head` and `wp_footer` actions on the theme side. */
 		return array(
-			'utils', 'common', 'sack', 'quicktags', 'colorpicker', 'editor', 'wp-fullscreen', 'wp-ajax-response', 'wp-pointer', 'autosave',
-			'heartbeat', 'wp-auth-check', 'wp-lists', 'prototype', 'scriptaculous-root', 'scriptaculous-builder', 'scriptaculous-dragdrop',
-			'scriptaculous-effects', 'scriptaculous-slider', 'scriptaculous-sound', 'scriptaculous-controls', 'scriptaculous', 'cropper',
-			'jquery', 'jquery-core', 'jquery-migrate', 'jquery-ui-core', 'jquery-effects-core', 'jquery-effects-blind', 'jquery-effects-bounce',
-			'jquery-effects-clip', 'jquery-effects-drop', 'jquery-effects-explode', 'jquery-effects-fade', 'jquery-effects-fold',
-			'jquery-effects-highlight', 'jquery-effects-pulsate', 'jquery-effects-scale', 'jquery-effects-shake', 'jquery-effects-slide',
-			'jquery-effects-transfer', 'jquery-ui-accordion', 'jquery-ui-autocomplete', 'jquery-ui-button', 'jquery-ui-datepicker',
-			'jquery-ui-dialog', 'jquery-ui-draggable', 'jquery-ui-droppable', 'jquery-ui-menu', 'jquery-ui-mouse', 'jquery-ui-position',
-			'jquery-ui-progressbar', 'jquery-ui-resizable', 'jquery-ui-selectable', 'jquery-ui-slider', 'jquery-ui-sortable',
-			'jquery-ui-spinner', 'jquery-ui-tabs', 'jquery-ui-tooltip', 'jquery-ui-widget', 'jquery-form', 'jquery-color', 'suggest',
-			'schedule', 'jquery-query', 'jquery-serialize-object', 'jquery-hotkeys', 'jquery-table-hotkeys', 'jquery-touch-punch',
-			'jquery-masonry', 'thickbox', 'jcrop', 'swfobject', 'plupload', 'plupload-html5', 'plupload-flash', 'plupload-silverlight',
-			'plupload-html4', 'plupload-all', 'plupload-handlers', 'wp-plupload', 'swfupload', 'swfupload-swfobject', 'swfupload-queue',
-			'swfupload-speed', 'swfupload-all', 'swfupload-handlers', 'comment-reply', 'json2', 'underscore', 'backbone', 'wp-util',
-			'wp-backbone', 'revisions', 'imgareaselect', 'mediaelement', 'wp-mediaelement', 'password-strength-meter', 'user-profile',
-			'user-suggest', 'admin-bar', 'wplink', 'wpdialogs', 'wpdialogs-popup', 'word-count', 'media-upload', 'hoverIntent', 'customize-base',
-			'customize-loader', 'customize-preview', 'customize-controls', 'accordion', 'shortcode', 'media-models', 'media-views',
-			'media-editor', 'mce-view', 'less.js', 'coffeescript', 'chosen', 'coffeelint', 'mustache', 'html5shiv', 'html5shiv-printshiv',
-			'google-diff-match-patch', 'sns-codemirror'
+			'utils',
+			'common',
+			'sack',
+			'quicktags',
+			'colorpicker',
+			'editor',
+			'wp-fullscreen',
+			'wp-ajax-response',
+			'wp-pointer',
+			'autosave',
+			'heartbeat',
+			'wp-auth-check',
+			'wp-lists',
+			'prototype',
+			'scriptaculous-root',
+			'scriptaculous-builder',
+			'scriptaculous-dragdrop',
+			'scriptaculous-effects',
+			'scriptaculous-slider',
+			'scriptaculous-sound',
+			'scriptaculous-controls',
+			'scriptaculous',
+			'cropper',
+			'jquery',
+			'jquery-core',
+			'jquery-migrate',
+			'jquery-ui-core',
+			'jquery-effects-core',
+			'jquery-effects-blind',
+			'jquery-effects-bounce',
+			'jquery-effects-clip',
+			'jquery-effects-drop',
+			'jquery-effects-explode',
+			'jquery-effects-fade',
+			'jquery-effects-fold',
+			'jquery-effects-highlight',
+			'jquery-effects-pulsate',
+			'jquery-effects-scale',
+			'jquery-effects-shake',
+			'jquery-effects-slide',
+			'jquery-effects-transfer',
+			'jquery-ui-accordion',
+			'jquery-ui-autocomplete',
+			'jquery-ui-button',
+			'jquery-ui-datepicker',
+			'jquery-ui-dialog',
+			'jquery-ui-draggable',
+			'jquery-ui-droppable',
+			'jquery-ui-menu',
+			'jquery-ui-mouse',
+			'jquery-ui-position',
+			'jquery-ui-progressbar',
+			'jquery-ui-resizable',
+			'jquery-ui-selectable',
+			'jquery-ui-slider',
+			'jquery-ui-sortable',
+			'jquery-ui-spinner',
+			'jquery-ui-tabs',
+			'jquery-ui-tooltip',
+			'jquery-ui-widget',
+			'jquery-form',
+			'jquery-color',
+			'suggest',
+			'schedule',
+			'jquery-query',
+			'jquery-serialize-object',
+			'jquery-hotkeys',
+			'jquery-table-hotkeys',
+			'jquery-touch-punch',
+			'jquery-masonry',
+			'thickbox',
+			'jcrop',
+			'swfobject',
+			'plupload',
+			'plupload-html5',
+			'plupload-flash',
+			'plupload-silverlight',
+			'plupload-html4',
+			'plupload-all',
+			'plupload-handlers',
+			'wp-plupload',
+			'swfupload',
+			'swfupload-swfobject',
+			'swfupload-queue',
+			'swfupload-speed',
+			'swfupload-all',
+			'swfupload-handlers',
+			'comment-reply',
+			'json2',
+			'underscore',
+			'backbone',
+			'wp-util',
+			'wp-backbone',
+			'revisions',
+			'imgareaselect',
+			'mediaelement',
+			'wp-mediaelement',
+			'password-strength-meter',
+			'user-profile',
+			'user-suggest',
+			'admin-bar',
+			'wplink',
+			'wpdialogs',
+			'wpdialogs-popup',
+			'word-count',
+			'media-upload',
+			'hoverIntent',
+			'customize-base',
+			'customize-loader',
+			'customize-preview',
+			'customize-controls',
+			'accordion',
+			'shortcode',
+			'media-models',
+			'media-views',
+			'media-editor',
+			'mce-view',
+			'less.js',
+			'coffeescript',
+			'chosen',
+			'coffeelint',
+			'mustache',
+			'html5shiv',
+			'html5shiv-printshiv',
+			'google-diff-match-patch',
+			'sns-codemirror',
 		);
 	}
 	static function register() {
-		$dir = plugins_url( '/', __FILE__);
+		$dir = plugins_url( '/', __FILE__ );
 
 		$vendor = $dir . 'vendor/';
 		wp_register_script( 'less.js', $vendor . 'less.min.js', array(), '1.4.2-min' );
 		wp_register_script( 'coffeescript', $vendor . 'coffee-script.js', array(), '1.6.3-min' );
 		wp_register_script( 'chosen', $vendor . 'chosen/chosen.jquery.min.js', array( 'jquery' ), '1.0.0', true );
-		wp_register_style(  'chosen', $vendor . 'chosen/chosen.min.css', array(), '1.0.0' );
+		wp_register_style( 'chosen', $vendor . 'chosen/chosen.min.css', array(), '1.0.0' );
 		//wp_register_script( 'coffeelint', $vendor . 'coffeelint.js', array(), '0.5.6' );
 		//wp_register_script( 'mustache', $vendor . 'chosen/jquery.mustache.min.js', array( 'jquery' ), '0.7.2', true );
 		//wp_register_script( 'html5shiv', $vendor . 'html5shiv.js', array(), '3.6.2' );
@@ -255,20 +393,20 @@ class Scripts_n_Styles
 
 		//wp_register_script( 'google-diff-match-patch', $vendor . 'codemirror/diff_match_patch.js', array() );
 		wp_register_script( 'sns-codemirror', $vendor . 'codemirror/codemirror-compressed.js', array( /*'google-diff-match-patch'*/ ), '3.16' );
-		wp_register_style(  'sns-codemirror', $vendor . 'codemirror/codemirror-compressed.css', array(), '3.16' );
+		wp_register_style( 'sns-codemirror', $vendor . 'codemirror/codemirror-compressed.css', array(), '3.16' );
 
 		$js = $dir . 'js/';
 		wp_register_script( 'sns-global-page', $js . 'global-page.js', array( 'jquery', 'sns-codemirror', 'less.js', 'coffeescript', 'chosen' ), self::VERSION, true );
-		wp_register_script( 'sns-theme-page', $js . 'theme-page.js', array( 'jquery', 'sns-codemirror', 'less.js', ), self::VERSION, true );
+		wp_register_script( 'sns-theme-page', $js . 'theme-page.js', array( 'jquery', 'sns-codemirror', 'less.js' ), self::VERSION, true );
 		wp_register_script( 'sns-hoops-page', $js . 'hoops-page.js', array( 'jquery', 'sns-codemirror' ), self::VERSION, true );
 		wp_register_script( 'sns-settings-page', $js . 'settings-page.js', array( 'jquery', 'sns-codemirror' ), self::VERSION, true );
 		wp_register_script( 'sns-meta-box', $js . 'meta-box.js', array( 'editor', 'jquery-ui-tabs', 'sns-codemirror', 'chosen' ), self::VERSION, true );
-		wp_register_script( 'sns-code-editor',  $js . 'code-editor.js',  array( 'editor', 'jquery-ui-tabs', 'sns-codemirror' ), self::VERSION, true );
+		wp_register_script( 'sns-code-editor', $js . 'code-editor.js', array( 'editor', 'jquery-ui-tabs', 'sns-codemirror' ), self::VERSION, true );
 
 		$css = $dir . 'css/';
-		wp_register_style(  'sns-options', $css . 'options-styles.css', array( 'sns-codemirror' ), self::VERSION );
-		wp_register_style(  'sns-meta-box', $css . 'meta-box.css', array( 'sns-codemirror' ), self::VERSION );
-		wp_register_style(  'sns-code-editor', $css . 'code-editor.css', array( 'sns-codemirror' ), self::VERSION );
+		wp_register_style( 'sns-options', $css . 'options-styles.css', array( 'sns-codemirror' ), self::VERSION );
+		wp_register_style( 'sns-meta-box', $css . 'meta-box.css', array( 'sns-codemirror' ), self::VERSION );
+		wp_register_style( 'sns-code-editor', $css . 'code-editor.css', array( 'sns-codemirror' ), self::VERSION );
 	}
 
 	/**
@@ -278,25 +416,27 @@ class Scripts_n_Styles
 	static function styles() {
 		// Global
 		$options = get_option( 'SnS_options' );
-		if ( ! empty( $options ) && ! empty( $options[ 'styles' ] ) ) {
+		if ( ! empty( $options ) && ! empty( $options['styles'] ) ) {
 			echo '<style type="text/css" id="sns_global_styles">';
-			echo $options[ 'styles' ];
+			echo $options['styles'];
 			echo '</style>';
 		}
-		if ( ! empty( $options ) && ! empty( $options[ 'compiled' ] ) ) {
+		if ( ! empty( $options ) && ! empty( $options['compiled'] ) ) {
 			echo '<style type="text/css" id="sns_global_less_compiled">';
-			echo $options[ 'compiled' ];
+			echo $options['compiled'];
 			echo '</style>';
 		}
 
-		if ( ! is_singular() ) return;
+		if ( ! is_singular() ) {
+			return;
+		}
 		// Individual
 		global $post;
-		$SnS = get_post_meta( $post->ID, '_SnS', true );
-		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
-		if ( ! empty( $styles ) && ! empty( $styles[ 'styles' ] ) ) {
+		$SnS    = get_post_meta( $post->ID, '_SnS', true );
+		$styles = isset( $SnS['styles'] ) ? $SnS['styles'] : array();
+		if ( ! empty( $styles ) && ! empty( $styles['styles'] ) ) {
 			echo '<style type="text/css" id="sns_styles">';
-			echo $styles[ 'styles' ];
+			echo $styles['styles'];
 			echo '</style>';
 		}
 	}
@@ -308,25 +448,27 @@ class Scripts_n_Styles
 	static function scripts() {
 		// Global
 		$options = get_option( 'SnS_options' );
-		if ( ! empty( $options ) && ! empty( $options[ 'scripts' ] ) ) {
+		if ( ! empty( $options ) && ! empty( $options['scripts'] ) ) {
 			echo '<script type="text/javascript" id="sns_global_scripts">';
-			echo $options[ 'scripts' ];
+			echo $options['scripts'];
 			echo '</script>';
 		}
-		if ( ! empty( $options ) && ! empty( $options[ 'coffee_compiled' ] ) ) {
+		if ( ! empty( $options ) && ! empty( $options['coffee_compiled'] ) ) {
 			echo '<script type="text/javascript" id="sns_global_coffee_compiled">';
-			echo $options[ 'coffee_compiled' ];
+			echo $options['coffee_compiled'];
 			echo '</script>';
 		}
 
-		if ( ! is_singular() ) return;
+		if ( ! is_singular() ) {
+			return;
+		}
 		// Individual
 		global $post;
-		$SnS = get_post_meta( $post->ID, '_SnS', true );
-		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
-		if ( ! empty( $scripts ) && ! empty( $scripts[ 'scripts' ] ) ) {
+		$SnS     = get_post_meta( $post->ID, '_SnS', true );
+		$scripts = isset( $SnS['scripts'] ) ? $SnS['scripts'] : array();
+		if ( ! empty( $scripts ) && ! empty( $scripts['scripts'] ) ) {
 			echo '<script type="text/javascript" id="sns_scripts">';
-			echo $scripts[ 'scripts' ];
+			echo $scripts['scripts'];
 			echo '</script>';
 		}
 	}
@@ -338,20 +480,22 @@ class Scripts_n_Styles
 	static function scripts_in_head() {
 		// Global
 		$options = get_option( 'SnS_options' );
-		if ( ! empty( $options ) && ! empty( $options[ 'scripts_in_head' ] ) ) {
+		if ( ! empty( $options ) && ! empty( $options['scripts_in_head'] ) ) {
 			echo '<script type="text/javascript" id="sns_global_scripts_in_head">';
-			echo $options[ 'scripts_in_head' ];
+			echo $options['scripts_in_head'];
 			echo '</script>';
 		}
 
-		if ( ! is_singular() ) return;
+		if ( ! is_singular() ) {
+			return;
+		}
 		// Individual
 		global $post;
-		$SnS = get_post_meta( $post->ID, '_SnS', true );
-		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
-		if ( ! empty( $scripts ) && ! empty( $scripts[ 'scripts_in_head' ] ) ) {
+		$SnS     = get_post_meta( $post->ID, '_SnS', true );
+		$scripts = isset( $SnS['scripts'] ) ? $SnS['scripts'] : array();
+		if ( ! empty( $scripts ) && ! empty( $scripts['scripts_in_head'] ) ) {
 			echo '<script type="text/javascript" id="sns_scripts_in_head">';
-			echo $scripts[ 'scripts_in_head' ];
+			echo $scripts['scripts_in_head'];
 			echo '</script>';
 		}
 	}
@@ -363,17 +507,19 @@ class Scripts_n_Styles
 	static function html_in_head() {
 		// Global
 		$options = get_option( 'SnS_options' );
-		if ( ! empty( $options ) && ! empty( $options[ 'html_in_head' ] ) ) {
-			echo $options[ 'html_in_head' ];
+		if ( ! empty( $options ) && ! empty( $options['html_in_head'] ) ) {
+			echo $options['html_in_head'];
 		}
 
-		if ( ! is_singular() ) return;
+		if ( ! is_singular() ) {
+			return;
+		}
 		// Individual
 		global $post;
-		$SnS = get_post_meta( $post->ID, '_SnS', true );
-		$html = isset( $SnS['html'] ) ? $SnS[ 'html' ]: array();
-		if ( ! empty( $html ) && ! empty( $html[ 'html_in_head' ] ) ) {
-			echo $html[ 'html_in_head' ];
+		$SnS  = get_post_meta( $post->ID, '_SnS', true );
+		$html = isset( $SnS['html'] ) ? $SnS['html'] : array();
+		if ( ! empty( $html ) && ! empty( $html['html_in_head'] ) ) {
+			echo $html['html_in_head'];
 		}
 	}
 
@@ -384,17 +530,19 @@ class Scripts_n_Styles
 	static function html_in_footer() {
 		// Global
 		$options = get_option( 'SnS_options' );
-		if ( ! empty( $options ) && ! empty( $options[ 'html_in_footer' ] ) ) {
-			echo $options[ 'html_in_footer' ];
+		if ( ! empty( $options ) && ! empty( $options['html_in_footer'] ) ) {
+			echo $options['html_in_footer'];
 		}
 
-		if ( ! is_singular() ) return;
+		if ( ! is_singular() ) {
+			return;
+		}
 		// Individual
 		global $post;
-		$SnS = get_post_meta( $post->ID, '_SnS', true );
-		$html = isset( $SnS['html'] ) ? $SnS[ 'html' ]: array();
-		if ( ! empty( $html ) && ! empty( $html[ 'html_in_footer' ] ) ) {
-			echo $html[ 'html_in_footer' ];
+		$SnS  = get_post_meta( $post->ID, '_SnS', true );
+		$html = isset( $SnS['html'] ) ? $SnS['html'] : array();
+		if ( ! empty( $html ) && ! empty( $html['html_in_footer'] ) ) {
+			echo $html['html_in_footer'];
 		}
 	}
 
@@ -406,13 +554,16 @@ class Scripts_n_Styles
 	 * @return array $classes
 	 */
 	static function body_classes( $classes ) {
-		if ( ! is_singular() || is_admin() ) return $classes;
+		if ( ! is_singular() || is_admin() ) {
+			return $classes;
+		}
 
 		global $post;
-		$SnS = get_post_meta( $post->ID, '_SnS', true );
-		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
-		if ( ! empty( $styles ) && ! empty( $styles[ 'classes_body' ] ) )
-			$classes = array_merge( $classes, explode( " ", $styles[ 'classes_body' ] ) );
+		$SnS    = get_post_meta( $post->ID, '_SnS', true );
+		$styles = isset( $SnS['styles'] ) ? $SnS['styles'] : array();
+		if ( ! empty( $styles ) && ! empty( $styles['classes_body'] ) ) {
+			$classes = array_merge( $classes, explode( ' ', $styles['classes_body'] ) );
+		}
 
 		return $classes;
 	}
@@ -424,14 +575,17 @@ class Scripts_n_Styles
 	 * @return array $classes
 	 */
 	static function post_classes( $classes ) {
-		if ( ! is_singular() || is_admin() ) return $classes;
+		if ( ! is_singular() || is_admin() ) {
+			return $classes;
+		}
 
 		global $post;
-		$SnS = get_post_meta( $post->ID, '_SnS', true );
-		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
+		$SnS    = get_post_meta( $post->ID, '_SnS', true );
+		$styles = isset( $SnS['styles'] ) ? $SnS['styles'] : array();
 
-		if ( ! empty( $styles ) && ! empty( $styles[ 'classes_post' ] ) )
-			$classes = array_merge( $classes, explode( " ", $styles[ 'classes_post' ] ) );
+		if ( ! empty( $styles ) && ! empty( $styles['classes_post'] ) ) {
+			$classes = array_merge( $classes, explode( ' ', $styles['classes_post'] ) );
+		}
 
 		return $classes;
 	}
@@ -443,23 +597,28 @@ class Scripts_n_Styles
 	static function enqueue_scripts() {
 		// Global
 		$options = get_option( 'SnS_options' );
-		if ( ! isset( $options[ 'enqueue_scripts' ] ) )
+		if ( ! isset( $options['enqueue_scripts'] ) ) {
 			$enqueue_scripts = array();
-		else
-			$enqueue_scripts = $options[ 'enqueue_scripts' ];
+		} else {
+			$enqueue_scripts = $options['enqueue_scripts'];
+		}
 
-		foreach ( $enqueue_scripts as $handle )
+		foreach ( $enqueue_scripts as $handle ) {
 			wp_enqueue_script( $handle );
+		}
 
-		if ( ! is_singular() ) return;
+		if ( ! is_singular() ) {
+			return;
+		}
 		// Individual
 		global $post;
-		$SnS = get_post_meta( $post->ID, '_SnS', true );
-		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
+		$SnS     = get_post_meta( $post->ID, '_SnS', true );
+		$scripts = isset( $SnS['scripts'] ) ? $SnS['scripts'] : array();
 
-		if ( ! empty( $scripts[ 'enqueue_scripts' ] ) && is_array( $scripts[ 'enqueue_scripts' ] ) ) {
-			foreach ( $scripts[ 'enqueue_scripts' ] as $handle )
+		if ( ! empty( $scripts['enqueue_scripts'] ) && is_array( $scripts['enqueue_scripts'] ) ) {
+			foreach ( $scripts['enqueue_scripts'] as $handle ) {
 				wp_enqueue_script( $handle );
+			}
 		}
 	}
 
@@ -468,8 +627,8 @@ class Scripts_n_Styles
 	 */
 	static function upgrade_check() {
 		$options = get_option( 'SnS_options' );
-		if ( ! isset( $options[ 'version' ] ) || version_compare( self::VERSION, $options[ 'version' ], '>' ) ) {
-			include_once( 'includes/class-sns-admin.php' );
+		if ( ! isset( $options['version'] ) || version_compare( self::VERSION, $options['version'], '>' ) ) {
+			include_once 'includes/class-sns-admin.php';
 			SnS_Admin::upgrade();
 		}
 	}
@@ -477,11 +636,17 @@ class Scripts_n_Styles
 
 Scripts_n_Styles::init();
 
-class SnS_Widget extends WP_Widget
-{
+class SnS_Widget extends WP_Widget {
+
 	function __construct() {
-		$widget_ops = array( 'classname' => 'sns_widget_text', 'description' => __( 'Arbitrary text or HTML (including "hoops" shortcodes)', 'scripts-n-styles' ) );
-		$control_ops = array( 'width' => 400, 'height' => 350 );
+		$widget_ops  = array(
+			'classname'   => 'sns_widget_text',
+			'description' => __( 'Arbitrary text or HTML (including "hoops" shortcodes)', 'scripts-n-styles' ),
+		);
+		$control_ops = array(
+			'width'  => 400,
+			'height' => 350,
+		);
 		parent::__construct( 'sns_hoops', __( 'Hoops', 'scripts-n-styles' ), $widget_ops, $control_ops );
 	}
 
@@ -489,14 +654,15 @@ class SnS_Widget extends WP_Widget
 		global $shortcode_tags;
 
 		extract( $args );
-		$title = apply_filters( 'widget_title', empty( $instance[ 'title' ] ) ? '' : $instance[ 'title' ], $instance, $this->id_base );
-		$text = apply_filters( 'widget_text', empty( $instance[ 'text' ] ) ? '' : $instance[ 'text' ], $instance );
+		$title = apply_filters( 'widget_title', empty( $instance['title'] ) ? '' : $instance['title'], $instance, $this->id_base );
+		$text  = apply_filters( 'widget_text', empty( $instance['text'] ) ? '' : $instance['text'], $instance );
 
 		echo $before_widget;
-		if ( ! empty( $title ) )
+		if ( ! empty( $title ) ) {
 			echo $before_title . $title . $after_title;
+		}
 		echo '<div class="hoopstextwidget">';
-		$content = ! empty( $instance[ 'filter' ] ) ? wpautop( $text ) : $text;
+		$content = ! empty( $instance['filter'] ) ? wpautop( $text ) : $text;
 
 		$backup = $shortcode_tags;
 		remove_all_shortcodes();
@@ -514,27 +680,31 @@ class SnS_Widget extends WP_Widget
 	}
 
 	function update( $new_instance, $old_instance ) {
-		$instance = $old_instance;
-		$instance[ 'title' ] = strip_tags( $new_instance[ 'title' ] );
-		if ( current_user_can( 'unfiltered_html' ) )
-			$instance[ 'text' ] =  $new_instance[ 'text' ];
-		else
-			$instance[ 'text' ] = stripslashes( wp_filter_post_kses( addslashes( $new_instance[ 'text' ] ) ) ); // wp_filter_post_kses() expects slashed
-		$instance[ 'filter' ] = isset( $new_instance[ 'filter' ] );
+		$instance          = $old_instance;
+		$instance['title'] = strip_tags( $new_instance['title'] );
+		if ( current_user_can( 'unfiltered_html' ) ) {
+			$instance['text'] = $new_instance['text'];
+		} else {
+			$instance['text'] = stripslashes( wp_filter_post_kses( addslashes( $new_instance['text'] ) ) ); // wp_filter_post_kses() expects slashed
+		}
+		$instance['filter'] = ! empty( $new_instance['filter'] ); // The Widgets screen can send false.
 		return $instance;
 	}
 
 	function form( $instance ) {
-		$instance = wp_parse_args( (array) $instance, array( 'title' => '', 'text' => '' ) );
-		$title = strip_tags( $instance[ 'title' ] );
-		$text = esc_textarea( $instance[ 'text' ] );
+		$instance = wp_parse_args( (array) $instance, array(
+			'title' => '',
+			'text'  => '',
+		) );
+		$title    = strip_tags( $instance['title'] );
+		$text     = esc_textarea( $instance['text'] );
 		?>
 			<p><label for="<?php echo $this->get_field_id( 'title' ); ?>"><?php _e( 'Title:' ); ?></label>
 			<input class="widefat" id="<?php echo $this->get_field_id( 'title' ); ?>" name="<?php echo $this->get_field_name( 'title' ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>" /></p>
 
 			<textarea class="widefat" rows="16" cols="20" id="<?php echo $this->get_field_id( 'text' ); ?>" name="<?php echo $this->get_field_name( 'text' ); ?>"><?php echo $text; ?></textarea>
 
-			<p><input id="<?php echo $this->get_field_id( 'filter' ); ?>" name="<?php echo $this->get_field_name( 'filter' ); ?>" type="checkbox" <?php checked( isset( $instance[ 'filter' ] ) ? $instance[ 'filter' ] : 0 ); ?> />&nbsp;<label for="<?php echo $this->get_field_id( 'filter' ); ?>"><?php _e( 'Automatically add paragraphs' ); ?></label></p>
+			<p><input id="<?php echo $this->get_field_id( 'filter' ); ?>" name="<?php echo $this->get_field_name( 'filter' ); ?>" type="checkbox" <?php checked( isset( $instance['filter'] ) ? $instance['filter'] : 0 ); ?> />&nbsp;<label for="<?php echo $this->get_field_id( 'filter' ); ?>"><?php _e( 'Automatically add paragraphs' ); ?></label></p>
 		<?php
 	}
 }

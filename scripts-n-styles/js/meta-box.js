@@ -10,6 +10,17 @@ jQuery( document ).ready( function( $ ) {
 		gutenMCE = wpEditorL10n.tinymce.settings;
 	}
 
+	// CodeMirror can't draw itself while it's hidden, so redraw it when it appears or its width changes.
+	var resizeObserver = window.ResizeObserver ? new ResizeObserver( function( entries ) {
+		entries.forEach( function( entry ) {
+			var box = entry.target, width = entry.contentRect.width;
+			if ( width && width !== box.snsWidth && box.CodeMirror ) {
+				box.CodeMirror.refresh();
+			}
+			box.snsWidth = width;
+		});
+	}) : false;
+
 	// For CPTs that don't have an editor, prevent "tinyMCEPreInit is 'undefined'"
 	var initDatas = ( typeof tinyMCEPreInit !== 'undefined' && tinyMCEPreInit.mceInit ) ? tinyMCEPreInit.mceInit: false;
 	for ( var prop in initDatas ) {
@@ -40,17 +51,17 @@ jQuery( document ).ready( function( $ ) {
 	refreshDeleteBtns();
 
 	if ( gutenMCE && wp.data && wp.data.select ) {
-		var editPost = wp.data.select( 'core/edit-post' );
+		var editPost = wp.data.select( 'core/edit-post' ),
+			wasSaving = false;
+		// This runs on every change in the editor, such as each typed letter, so only do something when saving starts.
 		wp.data.subscribe( function() {
-			if ( editPost.isSavingMetaBoxes() ) {
+			var isSaving = editPost.isSavingMetaBoxes();
+			if ( isSaving && ! wasSaving ) {
 				$( currentCodeMirror ).each( function() {
 					this.save();
 				});
-			} else {
-				$( currentCodeMirror ).each( function() {
-					this.refresh();
-				});
 			}
+			wasSaving = isSaving;
 		});
 	}
 
@@ -160,7 +171,7 @@ jQuery( document ).ready( function( $ ) {
 		var args = { _ajax_nonce: nonce, post_id: $( '#post_ID' ).val(), };
 
 		args.action = 'sns_delete_class';
-		args.delete = $( this ).attr( 'id' );
+		args.delete = $( this ).attr( 'data-sns-format-title' );
 
 		$.post( ajaxurl, args, function( data ) { refreshStyleFormats( data ); } );
 	});
@@ -376,7 +387,17 @@ jQuery( document ).ready( function( $ ) {
 	/*
 	 * CodeMirror Utilities.
 	 */
+	function addCodeMirror( textarea, settings ) {
+		var codeMirror = CodeMirror.fromTextArea( textarea, settings );
+		currentCodeMirror.push( codeMirror );
+		if ( resizeObserver ) {
+			resizeObserver.observe( codeMirror.getWrapperElement() );
+		}
+	}
 	function clearCodeMirrors() {
+		if ( resizeObserver ) {
+			resizeObserver.disconnect();
+		}
 		$(currentCodeMirror).each(function (){
 			this.toTextArea();
 		});
@@ -453,7 +474,7 @@ jQuery( document ).ready( function( $ ) {
 				return;
 
 			// initialize and store active codemirrors
-			currentCodeMirror.push( CodeMirror.fromTextArea( this, settings ) );
+			addCodeMirror( this, settings );
 		});
 	}
 
@@ -504,12 +525,12 @@ jQuery( document ).ready( function( $ ) {
 			deleteBtn.title = formats[i].title;
 			deleteBtn.classes = formats[i].classes;
 			$( '#instructions-mce-dropdown-names', context ).after(
-				'<p class="sns-ajax-delete-p"><a title="delete" class="sns-ajax-delete" id="'
-				+ deleteBtn.title + '">X</a> "'
-				+ deleteBtn.title + '" <code>&lt;'
-				+ deleteBtn.element + ' class="'
-				+ deleteBtn.classes + '"&gt;</code>'
-				+ deleteBtn.wrapper + '</p>'
+				$( '<p class="sns-ajax-delete-p"></p>' ).append(
+					$( '<a title="delete" class="sns-ajax-delete">X</a>' ).attr( 'data-sns-format-title', deleteBtn.title ),
+					document.createTextNode( ' "' + deleteBtn.title + '" ' ),
+					$( '<code></code>' ).text( '<' + deleteBtn.element + ' class="' + deleteBtn.classes + '">' ),
+					document.createTextNode( deleteBtn.wrapper )
+				)
 			);
 		}
 	}
@@ -584,7 +605,9 @@ jQuery( document ).ready( function( $ ) {
 					console.log( data.message );
 					break;
 				case 3:
-					$( 'textarea[data-sns-shortcode-key=' + data.message + ']', '#sns-shortcodes' ).closest('.sns-shortcode').slideUp(function(){
+					$( 'textarea', '#sns-shortcodes' ).filter( function() {
+						return $( this ).attr( 'data-sns-shortcode-key' ) === String( data.message );
+					} ).closest('.sns-shortcode').slideUp(function(){
 						$(this).remove();
 						if ( 0 == $( '.sns-shortcode', '#sns-shortcodes' ).length )
 							$( 'h4', '#sns-shortcodes' ).slideUp();
@@ -596,7 +619,7 @@ jQuery( document ).ready( function( $ ) {
 				$('#sns-shortcodes-wrap').prepend( data ).find( '.widget' ).hide().slideDown();
 				$( '.codemirror-new' ).parent().prepend( '<span class="sns-collapsed-shortcode-btn"></span>' );
 				var codemirrorNew = $( '.codemirror-new' ).removeClass('codemirror-new').addClass('codemirror').get(0);
-				currentCodeMirror.push( CodeMirror.fromTextArea( codemirrorNew, {
+				addCodeMirror( codemirrorNew, {
 					mode: "text/html",
 					theme: theme,
 					lineNumbers: true,
@@ -605,7 +628,7 @@ jQuery( document ).ready( function( $ ) {
 					indentWithTabs: true,
 					enterMode: "keep",
 					matchBrackets: true
-				} ) );
+				} );
 				if ( 0 == $( 'h4', '#sns-shortcodes' ).length )
 					$( '#sns-shortcodes' ).prepend('<h4>Existing Codes: </h4>');
 				if ( ! $( 'h4', '#sns-shortcodes' ).is( ":visible" )  )
